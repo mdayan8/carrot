@@ -92,7 +92,7 @@ carrot review --fail-on major
 - uses: mdayan8/carrot@v0.2.0
   with:
     provider: gemini
-    model: gemini-2.5-pro
+    model: gemini-3.5-flash-lite
     api-key: ${{ secrets.GEMINI_API_KEY }}
     api-key-env: GEMINI_API_KEY
 ```
