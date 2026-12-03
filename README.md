@@ -16,7 +16,7 @@ Bring your own key. No per-seat pricing. Run it against a local model and your c
 
 ---
 
-CodeRabbit lists **$24, $48 and $72 per developer per month** and offers self-hosting only on Enterprise. Claude Code Review averages **$15-25 per review**. A team of ten pays hundreds of dollars a month to have a model read diffs.
+CodeRabbit lists **$24, $48 and $72 per developer per month (billed annually)** and offers self-hosting only on Enterprise. It is free on public repositories. Claude Code Review averages **$15-25 per review**. A team of ten pays hundreds of dollars a month to have a model read diffs.
 
 Carrot does the single-pass version for the cost of the tokens, on your own runners, with the model you choose.
 
@@ -46,7 +46,7 @@ That is the whole setup. Every pull request gets severity-ranked inline comments
 
 | | CodeRabbit | Claude Code Review | Carrot |
 |---|---|---|---|
-| Price | $24-72 per dev per month | about $15-25 per review | your API tokens, typically cents per PR |
+| Price | $24-72 per dev per month, billed annually (free on public repos) | about $15-25 per review | your API tokens, typically cents per PR |
 | Self-host | Enterprise plan only | no | yes, it is the only mode |
 | Bring your own key | no | no | yes |
 | Fully local models | no | no | yes (Ollama, vLLM, LM Studio) |
