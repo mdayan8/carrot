@@ -1,80 +1,148 @@
-# 🥕 Carrot
+<p align="center">
+  <img src="assets/logo.svg" width="120" alt="Carrot logo">
+</p>
 
-**AI code review that costs nothing. Bring your own key. Self-hosted. No per-seat pricing, ever.**
+<h1 align="center">Carrot</h1>
 
-CodeRabbit charges **$24–72 per developer per month** and won't let you self-host below Enterprise. Claude Code Review bills **$15–25 per single review**.
+<p align="center"><b>Free, self-hosted AI code review for GitHub pull requests.</b><br>
+Bring your own key. No per-seat pricing. Run it against a local model and your code never leaves your network.</p>
 
-Carrot reviews your pull requests with *your* Anthropic or OpenAI key, inside *your* GitHub Actions runners. Your code never touches a third-party review server. There is no seat count, because there is no one to charge you per seat.
+<p align="center">
+  <a href="https://github.com/mdayan8/carrot/actions/workflows/ci.yml"><img src="https://github.com/mdayan8/carrot/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-orange" alt="AGPL-3.0"></a>
+  <img src="https://img.shields.io/badge/dependencies-0-brightgreen" alt="zero dependencies">
+  <img src="https://img.shields.io/badge/python-3.9%2B-blue" alt="Python 3.9+">
+</p>
+
+---
+
+CodeRabbit lists **$24, $48 and $72 per developer per month** and offers self-hosting only on Enterprise. Claude Code Review averages **$15-25 per review**. A team of ten pays hundreds of dollars a month to have a model read diffs.
+
+Carrot does the single-pass version for the cost of the tokens, on your own runners, with the model you choose.
+
+## Set it up in one minute
 
 ```yaml
-# .github/workflows/carrot.yml — that's the whole setup
+# .github/workflows/carrot.yml
 name: carrot
-on: [pull_request]
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 permissions:
   pull-requests: write
+  contents: read
 jobs:
   review:
     runs-on: ubuntu-latest
     steps:
-      - uses: mdayan8/carrot@v1
+      - uses: mdayan8/carrot@v0.2.0
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
-Every PR gets inline, severity-ranked comments plus a summary:
+That is the whole setup. Every pull request gets severity-ranked inline comments and one summary comment that updates in place instead of piling up.
 
-> ## 🥕 Carrot review
-> Found **1 blocker**, 2 major across 3 file(s).
-> **Blockers:** `app.py:11` Unhandled None when the queue is empty
+## Why Carrot
 
-## Why not just pay for CodeRabbit?
-
-| | CodeRabbit | Claude Code Review | 🥕 Carrot |
+| | CodeRabbit | Claude Code Review | Carrot |
 |---|---|---|---|
-| Price | $24–72/**dev**/month | $15–25/**review** | your API key, ~cents per PR |
-| Self-hosted | Enterprise only | no | **only** self-hosted |
+| Price | $24-72 per dev per month | about $15-25 per review | your API tokens, typically cents per PR |
+| Self-host | Enterprise plan only | no | yes, it is the only mode |
 | Bring your own key | no | no | yes |
-| Your code leaves your infra | yes | yes | no |
-| License | closed | closed | AGPL-3.0 |
+| Fully local models | no | no | yes (Ollama, vLLM, LM Studio) |
+| Source | closed | closed | AGPL-3.0 |
 
-*(Competitor prices as listed on their public pricing pages, November 2026.)*
+<sub>Prices from [coderabbit.ai/pricing](https://www.coderabbit.ai/pricing) and [claude.com/resources/articles/code-review](https://claude.com/resources/articles/code-review), checked December 2026. Carrot is a focused single-pass reviewer, not a multi-agent deep review. Pick the tool that fits the PR.</sub>
 
 ## What it does
 
-- Reviews only the changed lines, ranks findings **blocker / major / minor / nit**
-- Inline review comments on the exact lines, plus one summary comment
-- Works with Anthropic or OpenAI keys (your key, your bill, your model choice)
-- Configure it with a `.carrot.json` in your repo: model, severity threshold, comment cap, ignored paths, review tone
-- Zero dependencies: pure Python standard library, installs in seconds
+- **Reviews only what changed.** Comments land on lines the diff actually adds. Anything the model points elsewhere is discarded, never posted.
+- **Ranks findings** as blocker, major, minor or nit, and shows only what clears your threshold.
+- **One-click fixes.** When the model has a one-line fix, it comes as a GitHub suggested change.
+- **Idempotent.** Push again and Carrot does not repeat itself: comments it already made are skipped, and the summary is edited in place.
+- **Any model.** Anthropic, OpenAI, Gemini, Groq, OpenRouter, Ollama, or any OpenAI-compatible endpoint.
+- **Safe on untrusted PRs.** The diff is treated as data. Instructions hidden in code comments are ignored. Fork PRs get read-only tokens, so Carrot prints findings to the job summary instead of failing.
+- **Tough on edge cases.** Renames, binary files, deleted files, CRLF, quoted paths, huge diffs, truncated model output, rate limits and retries are all handled and tested.
+- **Works anywhere.** Pipe `git diff` into it, or emit SARIF for GitHub code scanning.
+- **Zero dependencies.** Python standard library only. Installs in seconds.
+
+## Run it anywhere
+
+```bash
+pip install git+https://github.com/mdayan8/carrot
+
+# review the changes in your working tree, locally, before you push
+git diff main | carrot review --stdin
+
+# machine-readable output
+git diff main | carrot review --stdin --format json
+git diff main | carrot review --stdin --format sarif > carrot.sarif
+
+# a real PR, without posting anything
+GITHUB_TOKEN=ghp_... ANTHROPIC_API_KEY=sk-... carrot review --pr owner/repo#42 --dry-run
+
+# gate a CI job on severity
+carrot review --fail-on major
+```
+
+### Other providers
+
+```yaml
+# Gemini
+- uses: mdayan8/carrot@v0.2.0
+  with:
+    provider: gemini
+    model: gemini-2.5-pro
+    api-key: ${{ secrets.GEMINI_API_KEY }}
+    api-key-env: GEMINI_API_KEY
+```
+
+Local, nothing leaves your machine:
+
+```bash
+CARROT_PROVIDER=ollama CARROT_MODEL=qwen2.5-coder git diff | carrot review --stdin
+```
+
+Any OpenAI-compatible gateway: set `provider: openai-compatible`, `base_url`, and `api_key_env`.
 
 ## Configure
 
+Drop a `.carrot.json` in your repo. Every key is optional and can also be set as `CARROT_<KEY>`.
+
 ```json
-// .carrot.json
 {
+  "provider": "anthropic",
   "model": "claude-sonnet-4-5",
   "severity_threshold": "minor",
   "max_comments": 20,
-  "ignore_paths": ["*.lock", "dist/*"],
-  "extra_instructions": "This is a Django codebase; flag N+1 queries."
+  "max_files": 30,
+  "max_patch_lines_per_file": 400,
+  "ignore_paths": ["*.lock", "dist/*", "migrations/*"],
+  "tone": "direct and helpful, like a senior engineer on the team",
+  "extra_instructions": "This is a Django codebase. Flag N+1 queries.",
+  "suggestions": true
 }
 ```
 
-Or run it on any PR from your terminal:
+Put `[skip carrot]` in a PR title or description to skip a review.
 
-```bash
-pip install carrot-review
-GITHUB_TOKEN=ghp_... ANTHROPIC_API_KEY=sk-... carrot review --pr owner/repo#42
-```
+## What leaves your machine
 
-## The deal
+The added and surrounding lines of a pull request go to the model provider you configured, using your key. That is all. Use a local model and nothing leaves. Carrot has no server, no telemetry, and no account. See [SECURITY.md](SECURITY.md).
 
-Carrot is free and open source (AGPL-3.0). A hosted version is coming for teams that want dashboards and zero setup, but the reviewer you're looking at will always be free to run yourself. If a hosted dashboard ever costs money, running it yourself will still cost nothing.
+## Roadmap
+
+- GitLab and Bitbucket support
+- Reviewing with whole-file context, not just the diff
+- A `carrot init` command that writes the workflow for you
+- A hosted version for teams that want dashboards and zero setup. The self-hosted reviewer stays free.
+
+Want one of these? Grab the matching [good first issue](https://github.com/mdayan8/carrot/labels/good%20first%20issue) or start a [discussion](https://github.com/mdayan8/carrot/discussions).
 
 ## Contributing
 
-Issues labeled [`good first issue`](https://github.com/mdayan8/carrot/labels/good%20first%20issue) are designed to be finished in one sitting, by a human or by your coding agent. See [CONTRIBUTING.md](CONTRIBUTING.md). AI-assisted PRs are welcome here — just say so in the PR description.
+Reviews here are fast. Small PRs with tests get merged quickly, whether a human or a coding agent wrote them. Read [CONTRIBUTING.md](CONTRIBUTING.md), pick an issue, and open a PR.
 
 ## License
 
-AGPL-3.0. Free to run, free to modify, and if you offer Carrot as a service you must share your modifications. That's the whole trick: nobody gets to close this up and charge you $72/seat for it.
+AGPL-3.0. Free to run and modify. If you offer Carrot as a hosted service, you share your changes. Nobody gets to close this up and charge you $72 a seat for it.

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Carrot logo">
+  <rect width="512" height="512" rx="110" fill="#171a22"/>
+  <polygon points="311.8,176.3 303.0,63.9 352.9,55.1 338.2,138.6" fill="#22a95e"/>
+  <polygon points="311.8,176.3 420.4,146.1 411.6,96.2 338.2,138.6" fill="#22a95e"/>
+  <polygon points="295.0,164.6 385.2,71.5 328.6,188.1" fill="#3ddc84"/>
+  <polygon points="272.8,142.8 356.7,201.5 248.0,325.4 138.5,423.8 193.5,287.2" fill="#ff7a1a"/>
+  <polyline points="254.3,204.8 283.5,234.6" fill="none" stroke="#7a3200" stroke-width="9" stroke-linecap="round"/>
+  <polyline points="250.1,264.4 275.1,291.2" fill="none" stroke="#7a3200" stroke-width="9" stroke-linecap="round"/>
+  <polyline points="204.0,294.6 226.2,316.4" fill="none" stroke="#7a3200" stroke-width="9" stroke-linecap="round"/>
+</svg>

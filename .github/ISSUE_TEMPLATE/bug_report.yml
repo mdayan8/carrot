@@ -1,0 +1,21 @@
+name: Bug report
+description: Carrot did something wrong, or crashed
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what Carrot did instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: A tiny diff that triggers it is ideal. `carrot review --diff-file x.diff --dry-run` works offline of GitHub.
+  - type: input
+    id: version
+    attributes:
+      label: Carrot version and provider/model
+      placeholder: "carrot 0.2.0, anthropic / claude-sonnet-4-5"

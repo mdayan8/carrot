@@ -1,18 +1,22 @@
+# Carrot reviews its own pull requests. Needs an ANTHROPIC_API_KEY repository secret;
+# without one this job is skipped, never failed.
 name: carrot self-review
-on: [pull_request]
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 permissions:
   pull-requests: write
+  contents: read
 jobs:
   review:
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+        if: env.HAS_KEY == 'true'
+      - uses: ./
+        if: env.HAS_KEY == 'true'
         with:
-          python-version: "3.12"
-      - run: pip install -e . && python3 -m unittest discover tests
-      - name: Carrot reviews its own PRs
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: carrot review
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}

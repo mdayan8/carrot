@@ -1,26 +1,38 @@
 name: "Carrot"
-description: "🥕 Free, self-hosted AI code review. Bring your own key - no per-seat pricing, no code leaving your servers."
+description: "Free, self-hosted AI code review. Bring your own key. No per-seat pricing."
 author: "mdayan8"
 branding:
   icon: "check-circle"
   color: "orange"
 inputs:
   anthropic-api-key:
-    description: "Anthropic API key (BYOK). Required unless openai-api-key is set."
+    description: "Anthropic API key (BYOK)."
     required: false
     default: ""
   openai-api-key:
-    description: "OpenAI API key (BYOK). Required unless anthropic-api-key is set."
+    description: "OpenAI API key (BYOK)."
+    required: false
+    default: ""
+  api-key:
+    description: "Key for any other provider (Gemini, Groq, OpenRouter, a gateway). Passed as the variable named by api-key-env."
+    required: false
+    default: ""
+  api-key-env:
+    description: "Environment variable name the api-key is exposed as, e.g. GEMINI_API_KEY."
     required: false
     default: ""
   provider:
-    description: "LLM provider: anthropic or openai"
+    description: "anthropic, openai, gemini, groq, openrouter, ollama or openai-compatible"
     required: false
     default: "anthropic"
   model:
-    description: "Model name (e.g. claude-sonnet-4-5, gpt-5.2)"
+    description: "Model name, e.g. claude-sonnet-4-5 or gpt-5.2"
     required: false
     default: "claude-sonnet-4-5"
+  base-url:
+    description: "Base URL for openai-compatible providers (vLLM, LM Studio, gateways)."
+    required: false
+    default: ""
   severity-threshold:
     description: "Lowest severity to post: blocker, major, minor, nit"
     required: false
@@ -29,6 +41,10 @@ inputs:
     description: "Maximum inline comments per review"
     required: false
     default: "20"
+  fail-on:
+    description: "Fail the check if a finding at this severity or worse is shown (blocker, major, minor, nit). Empty never fails."
+    required: false
+    default: ""
   github-token:
     description: "GitHub token used to post the review"
     required: false
@@ -38,15 +54,24 @@ runs:
   steps:
     - name: Install Carrot
       shell: bash
-      run: python3 -m pip install --quiet "git+https://github.com/mdayan8/carrot@${{ github.action_ref }}.git"
-    - name: Review this PR
+      run: python3 -m pip install --quiet "${{ github.action_path }}"
+    - name: Review this pull request
       shell: bash
       env:
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
         OPENAI_API_KEY: ${{ inputs.openai-api-key }}
+        CARROT_API_KEY: ${{ inputs.api-key }}
+        CARROT_API_KEY_ENV_NAME: ${{ inputs.api-key-env }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
         CARROT_PROVIDER: ${{ inputs.provider }}
         CARROT_MODEL: ${{ inputs.model }}
+        CARROT_BASE_URL: ${{ inputs.base-url }}
         CARROT_SEVERITY_THRESHOLD: ${{ inputs.severity-threshold }}
         CARROT_MAX_COMMENTS: ${{ inputs.max-comments }}
-      run: carrot review
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        if [ -n "$CARROT_API_KEY" ] && [ -n "$CARROT_API_KEY_ENV_NAME" ]; then
+          export "$CARROT_API_KEY_ENV_NAME=$CARROT_API_KEY"
+          export CARROT_API_KEY_ENV="$CARROT_API_KEY_ENV_NAME"
+        fi
+        carrot review ${FAIL_ON:+--fail-on "$FAIL_ON"}
