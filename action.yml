@@ -1,0 +1,52 @@
+name: "Carrot"
+description: "🥕 Free, self-hosted AI code review. Bring your own key - no per-seat pricing, no code leaving your servers."
+author: "mdayan8"
+branding:
+  icon: "check-circle"
+  color: "orange"
+inputs:
+  anthropic-api-key:
+    description: "Anthropic API key (BYOK). Required unless openai-api-key is set."
+    required: false
+    default: ""
+  openai-api-key:
+    description: "OpenAI API key (BYOK). Required unless anthropic-api-key is set."
+    required: false
+    default: ""
+  provider:
+    description: "LLM provider: anthropic or openai"
+    required: false
+    default: "anthropic"
+  model:
+    description: "Model name (e.g. claude-sonnet-4-5, gpt-5.2)"
+    required: false
+    default: "claude-sonnet-4-5"
+  severity-threshold:
+    description: "Lowest severity to post: blocker, major, minor, nit"
+    required: false
+    default: "minor"
+  max-comments:
+    description: "Maximum inline comments per review"
+    required: false
+    default: "20"
+  github-token:
+    description: "GitHub token used to post the review"
+    required: false
+    default: ${{ github.token }}
+runs:
+  using: "composite"
+  steps:
+    - name: Install Carrot
+      shell: bash
+      run: python3 -m pip install --quiet "git+https://github.com/mdayan8/carrot@${{ github.action_ref }}.git"
+    - name: Review this PR
+      shell: bash
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        OPENAI_API_KEY: ${{ inputs.openai-api-key }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        CARROT_PROVIDER: ${{ inputs.provider }}
+        CARROT_MODEL: ${{ inputs.model }}
+        CARROT_SEVERITY_THRESHOLD: ${{ inputs.severity-threshold }}
+        CARROT_MAX_COMMENTS: ${{ inputs.max-comments }}
+      run: carrot review
