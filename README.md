@@ -65,7 +65,7 @@ That is the whole setup. Every pull request gets severity-ranked inline comments
 - **Tough on edge cases.** Renames, binary files, deleted files, CRLF, quoted paths, huge diffs, truncated model output, rate limits and retries are all handled and tested.
 - **Works anywhere.** Pipe `git diff` into it, or emit SARIF for GitHub code scanning.
 - **Secret scrubbing.** Well-known token shapes (AWS, GitHub, Anthropic, OpenAI-style, Google, Slack keys, JWTs, private-key headers, `password = "..."` assignments) are replaced with `[REDACTED]` before the diff goes to the model. Best effort, on by default, switch off with `"redact_secrets": false`.
-- **Know the size before you send.** `carrot review --stdin --estimate` prints the prompt size and approximate input tokens and sends nothing.
+- **Know the cost before you send.** `carrot review --stdin --estimate` prints the prompt size and approximate input tokens and sends nothing. Add `--price-per-1k-tokens USD` to get a dollar figure at your provider's list price.
 - **Zero dependencies.** Python standard library only. Installs in seconds.
 
 ## Run it anywhere
