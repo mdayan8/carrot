@@ -27,6 +27,7 @@ DEFAULTS: dict = {
     "tone": "direct and helpful, like a senior engineer on the team",
     "extra_instructions": "",
     "suggestions": True,       # allow one-line GitHub "suggested change" blocks
+    "redact_secrets": True,    # scrub well-known token shapes from the diff before it leaves your machine
 }
 
 

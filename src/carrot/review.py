@@ -11,6 +11,7 @@ from typing import Callable, Optional
 from . import llm
 from .config import SEVERITIES, Config
 from .diffparse import FileDiff, parse_unified_diff, render_file_diff
+from .redact import redact_text
 
 SUMMARY_MARKER = "<!-- carrot:summary -->"
 SEVERITY_ALIASES = {
@@ -46,6 +47,8 @@ class ReviewResult:
     files_skipped: int = 0                                     # over max_files
     files_truncated: int = 0
     model: str = ""
+    secrets_redacted: int = 0                                  # replacements made before sending
+    prompt_chars: int = 0
 
 
 # ---- file selection --------------------------------------------------------------
@@ -213,7 +216,8 @@ def format_summary(result: ReviewResult) -> str:
 # ---- entry point -----------------------------------------------------------------
 
 def run_review(diff_text: str, cfg: Config,
-               complete: Optional[Callable[..., str]] = None) -> ReviewResult:
+               complete: Optional[Callable[..., str]] = None,
+               estimate_only: bool = False) -> ReviewResult:
     all_files = reviewable(parse_unified_diff(diff_text), cfg)
     files = all_files[: cfg.max_files]
     result = ReviewResult(files_reviewed=len(files), files_skipped=len(all_files) - len(files),
@@ -221,6 +225,11 @@ def run_review(diff_text: str, cfg: Config,
     if not files:
         return result
     prompt, result.files_truncated = build_prompt(files, cfg)
+    if cfg.redact_secrets:
+        prompt, result.secrets_redacted = redact_text(prompt)
+    result.prompt_chars = len(prompt)
+    if estimate_only:
+        return result
     raw = (complete or llm.complete)(cfg, prompt)
     findings = parse_findings(raw)
     result.findings, result.total_found, result.dropped_off_diff = \
