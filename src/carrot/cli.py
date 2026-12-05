@@ -11,6 +11,7 @@ from . import __version__
 from .config import SEVERITIES, ConfigError, load_config
 from .github_api import GitHub, action_context
 from .http import ApiError
+from .init_cmd import run_init
 from .llm import LLMError
 from .review import (SUMMARY_MARKER, ReviewResult, format_inline, format_summary,
                      run_review, should_skip)
@@ -105,7 +106,16 @@ def cmd_review(args: argparse.Namespace) -> int:
         diff_text = gh.get_pr_diff(owner, repo, number)
         log(f"reviewing {owner}/{repo}#{number} with {cfg.provider}/{cfg.model}")
 
-    result = run_review(diff_text, cfg)
+    result = run_review(diff_text, cfg, estimate_only=args.estimate)
+    if result.secrets_redacted:
+        log(f"redacted {result.secrets_redacted} likely secret(s) from the prompt")
+    if args.estimate:
+        # rough rule of thumb (about 4 characters per token); real counts depend on the model
+        print(f"files: {result.files_reviewed}  prompt: {result.prompt_chars} chars  "
+              f"approx input tokens: {result.prompt_chars // 4}  "
+              f"provider/model: {cfg.provider}/{cfg.model}")
+        print("nothing was sent. Multiply by your provider's per-token price for a cost estimate.")
+        return 0
     log(f"{result.total_found} finding(s) at or above '{cfg.severity_threshold}' "
         f"in {result.files_reviewed} file(s)")
 
@@ -119,6 +129,13 @@ def cmd_review(args: argparse.Namespace) -> int:
         if any(SEVERITIES.index(f.severity) <= limit for f in result.findings):
             return 1
     return 0
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    code, messages = run_init(args.root, args.provider, args.model, args.force)
+    for m in messages:
+        log(m)
+    return code
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -138,7 +155,15 @@ def build_parser() -> argparse.ArgumentParser:
                      help="output format for --dry-run, --stdin and --diff-file")
     rev.add_argument("--fail-on", choices=SEVERITIES,
                      help="exit 1 if a finding at this severity or worse is shown")
+    rev.add_argument("--estimate", action="store_true",
+                     help="print prompt size and approximate input tokens, send nothing")
     rev.set_defaults(func=cmd_review)
+    ini = sub.add_parser("init", help="write a GitHub Actions workflow for Carrot")
+    ini.add_argument("--provider", default="anthropic", help="anthropic, openai, gemini, groq or openrouter")
+    ini.add_argument("--model", default="", help="model name to write into .carrot.json")
+    ini.add_argument("--root", default=".", help="repository root")
+    ini.add_argument("--force", action="store_true", help="overwrite an existing workflow")
+    ini.set_defaults(func=cmd_init)
     return parser
 
 

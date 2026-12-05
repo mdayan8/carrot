@@ -35,7 +35,7 @@ jobs:
   review:
     runs-on: ubuntu-latest
     steps:
-      - uses: mdayan8/carrot@v0.2.0
+      - uses: mdayan8/carrot@v0.3.0
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
@@ -64,6 +64,8 @@ That is the whole setup. Every pull request gets severity-ranked inline comments
 - **Safe on untrusted PRs.** The diff is treated as data. Instructions hidden in code comments are ignored. Fork PRs get read-only tokens, so Carrot prints findings to the job summary instead of failing.
 - **Tough on edge cases.** Renames, binary files, deleted files, CRLF, quoted paths, huge diffs, truncated model output, rate limits and retries are all handled and tested.
 - **Works anywhere.** Pipe `git diff` into it, or emit SARIF for GitHub code scanning.
+- **Secret scrubbing.** Well-known token shapes (AWS, GitHub, Anthropic, OpenAI-style, Google, Slack keys, JWTs, private-key headers, `password = "..."` assignments) are replaced with `[REDACTED]` before the diff goes to the model. Best effort, on by default, switch off with `"redact_secrets": false`.
+- **Know the size before you send.** `carrot review --stdin --estimate` prints the prompt size and approximate input tokens and sends nothing.
 - **Zero dependencies.** Python standard library only. Installs in seconds.
 
 ## Run it anywhere
@@ -78,6 +80,9 @@ git diff main | carrot review --stdin
 git diff main | carrot review --stdin --format json
 git diff main | carrot review --stdin --format sarif > carrot.sarif
 
+# set up the GitHub workflow for you
+carrot init --provider gemini
+
 # a real PR, without posting anything
 GITHUB_TOKEN=ghp_... ANTHROPIC_API_KEY=sk-... carrot review --pr owner/repo#42 --dry-run
 
@@ -89,7 +94,7 @@ carrot review --fail-on major
 
 ```yaml
 # Gemini
-- uses: mdayan8/carrot@v0.2.0
+- uses: mdayan8/carrot@v0.3.0
   with:
     provider: gemini
     model: gemini-3.5-flash-lite
@@ -134,7 +139,6 @@ The added and surrounding lines of a pull request go to the model provider you c
 
 - GitLab and Bitbucket support
 - Reviewing with whole-file context, not just the diff
-- A `carrot init` command that writes the workflow for you
 - A hosted version for teams that want dashboards and zero setup. The self-hosted reviewer stays free.
 
 Want one of these? Grab the matching [good first issue](https://github.com/mdayan8/carrot/labels/good%20first%20issue) or start a [discussion](https://github.com/mdayan8/carrot/discussions).
