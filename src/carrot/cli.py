@@ -111,10 +111,16 @@ def cmd_review(args: argparse.Namespace) -> int:
         log(f"redacted {result.secrets_redacted} likely secret(s) from the prompt")
     if args.estimate:
         # rough rule of thumb (about 4 characters per token); real counts depend on the model
+        tokens = result.prompt_chars // 4
         print(f"files: {result.files_reviewed}  prompt: {result.prompt_chars} chars  "
-              f"approx input tokens: {result.prompt_chars // 4}  "
+              f"approx input tokens: {tokens}  "
               f"provider/model: {cfg.provider}/{cfg.model}")
-        print("nothing was sent. Multiply by your provider's per-token price for a cost estimate.")
+        if args.price_per_1k_tokens is not None:
+            cost = tokens / 1000 * args.price_per_1k_tokens
+            print(f"approx input cost at ${args.price_per_1k_tokens:g} per 1K input tokens: ${cost:.4f}")
+        else:
+            print("pass --price-per-1k-tokens USD to add a cost estimate.")
+        print("nothing was sent.")
         return 0
     log(f"{result.total_found} finding(s) at or above '{cfg.severity_threshold}' "
         f"in {result.files_reviewed} file(s)")
@@ -157,6 +163,9 @@ def build_parser() -> argparse.ArgumentParser:
                      help="exit 1 if a finding at this severity or worse is shown")
     rev.add_argument("--estimate", action="store_true",
                      help="print prompt size and approximate input tokens, send nothing")
+    rev.add_argument("--price-per-1k-tokens", type=float, metavar="USD",
+                     help="with --estimate, also print the approximate input cost at this "
+                          "price per 1K input tokens")
     rev.set_defaults(func=cmd_review)
     ini = sub.add_parser("init", help="write a GitHub Actions workflow for Carrot")
     ini.add_argument("--provider", default="anthropic", help="anthropic, openai, gemini, groq or openrouter")
