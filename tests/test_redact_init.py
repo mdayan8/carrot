@@ -1,8 +1,11 @@
+import contextlib
 import io
 import os
+import re
 import tempfile
 import unittest
 
+from carrot import cli
 from carrot.config import load_config
 from carrot.init_cmd import render_workflow, run_init
 from carrot.redact import redact_text
@@ -47,6 +50,33 @@ class RedactTest(unittest.TestCase):
         seen = {}
         run_review(DIFF, cfg, complete=lambda c, p: seen.setdefault("p", p) and "[]")
         self.assertIn("AKIAABCDEFGHIJKLMNOP", seen["p"])
+
+
+class EstimatePriceTest(unittest.TestCase):
+    def run_estimate(self, extra):
+        root = tempfile.mkdtemp()
+        diff_path = os.path.join(root, "d.diff")
+        with open(diff_path, "w") as f:
+            f.write(DIFF)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = cli.main(["review", "--diff-file", diff_path, "--repo-root", root,
+                             "--estimate"] + extra)
+        return code, buf.getvalue()
+
+    def test_price_per_1k_tokens_prints_cost(self):
+        code, out = self.run_estimate(["--price-per-1k-tokens", "3"])
+        self.assertEqual(code, 0)
+        self.assertIn("nothing was sent.", out)
+        tokens = int(re.search(r"approx input tokens: (\d+)", out).group(1))
+        self.assertGreater(tokens, 0)
+        self.assertIn(f"approx input cost at $3 per 1K input tokens: ${tokens / 1000 * 3:.4f}", out)
+
+    def test_without_price_suggests_flag(self):
+        code, out = self.run_estimate([])
+        self.assertEqual(code, 0)
+        self.assertIn("--price-per-1k-tokens", out)
+        self.assertNotIn("approx input cost", out)
 
 
 class InitTest(unittest.TestCase):
